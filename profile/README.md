@@ -77,8 +77,9 @@ No, we won’t fight you over tabs vs spaces.
 ```
 
 - 🌐 [agencetwini.fr](https://agencetwini.fr)
+- 📣 [LinkedIn](https://linkedin.com/company/agencetwini)
 - 📸 [Instagram](https://www.instagram.com/agencetwini)
-- 📘 [Facebook](https://www.facebook.com/profile.php?id=61575608694316)
+- 📘 [Facebook](https://www.facebook.com/agencetwini)
 - 📬 coucou@agencetwini.fr
 
 ---
