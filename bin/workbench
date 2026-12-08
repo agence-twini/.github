@@ -1,0 +1,71 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Random\Engine\Mt19937;
+use Random\Randomizer;
+use Twini\Workbench\FakeSource;
+use Twini\Workbench\GitHubApi;
+use Twini\Workbench\Readme;
+use Twini\Workbench\Snapshot;
+use Twini\Workbench\Svg\WorkbenchCard;
+
+spl_autoload_register(function (string $class): void {
+    $prefix = 'Twini\\Workbench\\';
+    if (str_starts_with($class, $prefix)) {
+        require __DIR__.'/../src/'.str_replace('\\', '/', substr($class, strlen($prefix))).'.php';
+    }
+});
+
+const USAGE = <<<TXT
+    Usage:
+      bin/workbench build            Read the organization through the API and redraw the card.
+                                     Needs WORKBENCH_TOKEN, and GITHUB_ORG (default: agence-twini).
+      bin/workbench render           Redraw the card and the README from data/workbench.json.
+      bin/workbench demo [--seed=N]  Draw the card from made-up data, without a token.
+
+    TXT;
+
+$root = dirname(__DIR__);
+$command = $argv[1] ?? null;
+$options = [];
+foreach (array_slice($argv, 2) as $arg) {
+    if (preg_match('/^--([a-z]+)=(.*)$/', $arg, $m)) {
+        $options[$m[1]] = $m[2];
+    }
+}
+$now = new DateTimeImmutable('now', new DateTimeZone('UTC'));
+
+$publish = function (Snapshot $snapshot) use ($root): void {
+    file_put_contents($root.'/data/workbench.json', json_encode($snapshot->toArray(), JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR)."\n");
+    file_put_contents($root.'/profile/workbench.svg', (new WorkbenchCard($root.'/data/glyphs.json'))->render($snapshot));
+    file_put_contents($root.'/profile/README.md', (new Readme())->render($snapshot));
+};
+
+switch ($command) {
+    case 'build':
+        $token = getenv('WORKBENCH_TOKEN');
+        if (!$token) {
+            fwrite(STDERR, "WORKBENCH_TOKEN is not set.\n");
+            exit(1);
+        }
+        $snapshot = Snapshot::build(new GitHubApi(getenv('GITHUB_ORG') ?: 'agence-twini', $token), $now);
+        $publish($snapshot);
+        printf("%d commits this week, %d projects, %d private repositories\n", $snapshot->commitsThisWeek, $snapshot->activeThisWeek, $snapshot->privateRepositories);
+        exit(0);
+
+    case 'render':
+        $publish(Snapshot::fromArray(json_decode((string) file_get_contents($root.'/data/workbench.json'), true, flags: JSON_THROW_ON_ERROR)));
+        exit(0);
+
+    case 'demo':
+        $random = new Randomizer(new Mt19937((int) ($options['seed'] ?? 1)));
+        $publish(Snapshot::build(new FakeSource($random, $now), $now));
+        echo "Demo card written to profile/workbench.svg\n";
+        exit(0);
+
+    default:
+        fwrite(STDERR, USAGE);
+        exit($command === null || $command === 'help' ? 0 : 1);
+}
