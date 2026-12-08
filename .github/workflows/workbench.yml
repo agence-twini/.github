@@ -1,0 +1,36 @@
+name: workbench
+
+# Redraws the organization card every morning from the private repositories.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: workbench
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read the repositories and redraw the card
+        env:
+          WORKBENCH_TOKEN: ${{ secrets.WORKBENCH_TOKEN }}
+          GITHUB_ORG: ${{ github.repository_owner }}
+        run: php bin/workbench build
+
+      - name: Commit the new card
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile data/workbench.json
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "workbench: $(date -u +%Y-%m-%d)"
+          git push
