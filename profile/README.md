@@ -1,4 +1,4 @@
-<img src="workbench.svg?v=2026-12-17" width="100%" alt="Our workbench on 2026-12-17: 225 commits this week across 6 projects, 2727 commits in the last 12 weeks.">
+<img src="workbench.svg?v=2026-12-18" width="100%" alt="Our workbench on 2026-12-18: 234 commits this week across 6 projects, 2733 commits in the last 12 weeks.">
 
 We're twini, a small web agency near Perpignan, in the south of France. We build websites and business software for local companies, mostly on Symfony.
 
